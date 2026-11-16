@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Morpion qui s'efface</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#12141c;color:#eef0f6;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:16px 14px;gap:14px;touch-action:manipulation}
+h1{font-size:20px;margin:4px 0 0;font-weight:700}
+.modes{display:flex;gap:8px;width:100%;max-width:420px}
+.modes button{flex:1;padding:12px 8px;border-radius:12px;border:2px solid #2c3042;background:#1b1e2b;color:#aab0c6;font-size:15px;font-weight:600}
+.modes button.on{border-color:#5b8cff;color:#fff;background:#243056}
+.lv{visibility:hidden}.lv.show{visibility:visible}
+.lv button{padding:8px;font-size:14px}
+.score{display:flex;gap:10px;width:100%;max-width:420px}
+.score div{flex:1;text-align:center;background:#1b1e2b;border-radius:12px;padding:8px 4px;font-size:13px;color:#aab0c6}
+.score b{display:block;font-size:24px;color:#fff}
+.score .x b{color:#ff6b81}.score .o b{color:#4dd2ff}
+#status{font-size:18px;font-weight:600;height:28px;line-height:28px;text-align:center;white-space:nowrap;flex:none}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;width:min(92vw,420px);height:min(92vw,420px);flex:none}
+.cell{background:#1b1e2b;border:none;border-radius:16px;font-size:min(18vw,72px);line-height:1;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;transition:background .15s}
+.cell.X{color:#ff6b81}.cell.O{color:#4dd2ff}
+.cell.pop span{animation:pop .22s ease-out}
+.cell.gone{animation:gone .45s ease-out}
+.cell.win{background:#2a3a24}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes gone{0%{background:#5a2330}100%{background:#1b1e2b}}
+.hint{font-size:13px;color:#8a90a8;text-align:center;max-width:420px;line-height:1.4}
+#again{padding:14px 28px;border-radius:12px;border:none;background:#5b8cff;color:#fff;font-size:17px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Morpion qui s'efface</h1>
+<div class="modes">
+  <button id="m2" class="on">👥 À deux</button>
+  <button id="m1">🤖 Contre l'ordi</button>
+</div>
+<div class="modes lv" id="lv">
+  <button id="l1" class="on">😊 Facile</button>
+  <button id="l2">🔥 Difficile</button>
+</div>
+<div class="score">
+  <div class="x">❌ <span id="nx">Joueur 1</span><b id="sx">0</b></div>
+  <div class="o">⭕ <span id="no">Joueur 2</span><b id="so">0</b></div>
+</div>
+<div id="status"></div>
+<div id="board"></div>
+<button id="again">Rejouer</button>
+<div class="hint">Max 3 marques par joueur : à la 4e, une de tes anciennes marques disparaît au hasard.</div>
+
+<script>
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let cells=Array(9).fill(null), turn='X', over=false, vsCPU=false, busy=false, startPlayer='X';
+const score={X:0,O:0};
+const boardEl=document.getElementById('board'), statusEl=document.getElementById('status');
+const btns=[];
+for(let i=0;i<9;i++){
+  const b=document.createElement('button');b.className='cell';
+  b.addEventListener('click',()=>play(i));
+  boardEl.appendChild(b);btns.push(b);
+}
+function winner(c){for(const l of LINES){if(c[l[0]]&&c[l[0]]===c[l[1]]&&c[l[0]]===c[l[2]])return l;}return null}
+function symbol(p){return p==='X'?'❌':'⭕'}
+function render(popIdx,goneIdx,winLine){
+  btns.forEach((b,i)=>{
+    b.className='cell'+(cells[i]?' '+cells[i]:'');
+    b.innerHTML=cells[i]?'<span>'+symbol(cells[i])+'</span>':'';
+    if(i===popIdx)b.classList.add('pop');
+    if(i===goneIdx)b.classList.add('gone');
+    if(winLine&&winLine.includes(i))b.classList.add('win');
+  });
+}
+function setStatus(){
+  if(over)return;
+  const who=turn==='X'?'❌':'⭕';
+  statusEl.textContent=(vsCPU&&turn==='O')?'⭕ L\'ordi réfléchit…':'Au tour de '+who;
+}
+function place(i,p){
+  let gone=-1;
+  const mine=cells.map((v,k)=>v===p?k:-1).filter(k=>k>=0);
+  if(mine.length>=3){gone=mine[Math.floor(Math.random()*mine.length)];cells[gone]=null;}
+  cells[i]=p;
+  const line=winner(cells);
+  render(i,gone,line);
+  if(line){
+    over=true;score[p]++;
+    document.getElementById('s'+p.toLowerCase()).textContent=score[p];
+    const name=(vsCPU&&p==='O')?"L'ordi":(vsCPU?'Tu':'Joueur '+(p==='X'?1:2));
+    statusEl.textContent='🎉 '+symbol(p)+' '+(vsCPU?(p==='X'?'Tu as gagné !':"L'ordi a gagné !"):name+' gagne !');
+    if(navigator.vibrate)navigator.vibrate(p==='X'||!vsCPU?[60,40,60]:200);
+    return;
+  }
+  turn=p==='X'?'O':'X';
+  setStatus();
+}
+function play(i){
+  if(over||busy||cells[i])return;
+  if(vsCPU&&turn==='O')return;
+  place(i,turn);
+  if(!over&&vsCPU&&turn==='O'){busy=true;setTimeout(()=>{cpuMove();busy=false;},650);}
+}
+// ===== IA : expectimax (tient compte de l'effacement au hasard) =====
+//AI_START
+const other=p=>p==='X'?'O':'X';
+function outcomes(c,e,p){
+  const mine=[];for(let k=0;k<9;k++)if(c[k]===p)mine.push(k);
+  if(mine.length<3){const t=c.slice();t[e]=p;return [t];}
+  return mine.map(g=>{const t=c.slice();t[g]=null;t[e]=p;return t;});
+}
+function heur(c){
+  let s=0;
+  for(const l of LINES){
+    let o=0,x=0;for(const k of l){if(c[k]==='O')o++;else if(c[k]==='X')x++;}
+    if(x===0){s+=o===2?6:o===1?1:0;}
+    if(o===0){s-=x===2?6:x===1?1:0;}
+  }
+  if(c[4]==='O')s+=2;else if(c[4]==='X')s-=2;
+  return s;
+}
+function ev(c,p,d){ // valeur du point de vue de ⭕ (p joue)
+  if(d===0)return heur(c);
+  let best=p==='O'?-Infinity:Infinity;
+  for(let e=0;e<9;e++){
+    if(c[e])continue;
+    const outs=outcomes(c,e,p);let sum=0;
+    for(const t of outs){
+      sum+=winner(t)?(p==='O'?1:-1)*(1000+d):ev(t,other(p),d-1);
+    }
+    const v=sum/outs.length;
+    if(p==='O'?v>best:v<best)best=v;
+  }
+  return best===Infinity||best===-Infinity?0:best;
+}
+function bestMove(c){
+  let bestV=-Infinity,picks=[];
+  for(let e=0;e<9;e++){
+    if(c[e])continue;
+    const outs=outcomes(c,e,'O');let sum=0;
+    for(const t of outs)sum+=winner(t)?1000+7:ev(t,'X',5);
+    const v=sum/outs.length;
+    if(v>bestV+1e-9){bestV=v;picks=[e];}else if(Math.abs(v-bestV)<=1e-9)picks.push(e);
+  }
+  return picks[Math.floor(Math.random()*picks.length)];
+}
+//AI_END
+let easy=true;
+function easyMove(c){
+  const empty=[];for(let k=0;k<9;k++)if(!c[k])empty.push(k);
+  // 1 fois sur 3 : joue un coup gagnant s'il est évident, sinon au hasard
+  if(Math.random()<0.33){
+    const mine=c.filter(v=>v==='O').length;
+    if(mine<3)for(const e of empty){const t=c.slice();t[e]='O';if(winner(t))return e;}
+  }
+  return empty[Math.floor(Math.random()*empty.length)];
+}
+function cpuMove(){
+  if(over)return;
+  place(easy?easyMove(cells):bestMove(cells),'O');
+}
+function newGame(){
+  cells=Array(9).fill(null);over=false;busy=false;
+  startPlayer=startPlayer==='X'?'O':'X';
+  turn=startPlayer;
+  render();setStatus();
+  if(vsCPU&&turn==='O'){busy=true;setTimeout(()=>{cpuMove();busy=false;},650);}
+}
+function setMode(cpu){
+  vsCPU=cpu;
+  document.getElementById('m1').classList.toggle('on',cpu);
+  document.getElementById('m2').classList.toggle('on',!cpu);
+  document.getElementById('lv').classList.toggle('show',cpu);
+  document.getElementById('nx').textContent=cpu?'Toi':'Joueur 1';
+  document.getElementById('no').textContent=cpu?'Ordi':'Joueur 2';
+  score.X=score.O=0;document.getElementById('sx').textContent=0;document.getElementById('so').textContent=0;
+  startPlayer='O'; // newGame inverse -> X commence
+  newGame();
+}
+function setLevel(e){
+  easy=e;
+  document.getElementById('l1').classList.toggle('on',e);
+  document.getElementById('l2').classList.toggle('on',!e);
+  setMode(true);
+}
+document.getElementById('l1').onclick=()=>setLevel(true);
+document.getElementById('l2').onclick=()=>setLevel(false);
+document.getElementById('m1').onclick=()=>setMode(true);
+document.getElementById('m2').onclick=()=>setMode(false);
+document.getElementById('again').onclick=newGame;
+setMode(false);
+</script>
+</body>
+</html>
