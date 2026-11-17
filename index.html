@@ -6,40 +6,45 @@
 <title>Morpion qui s'efface</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#12141c;color:#eef0f6;font-family:system-ui,-apple-system,Roboto,sans-serif}
-body{display:flex;flex-direction:column;align-items:center;padding:16px 14px;gap:14px;touch-action:manipulation}
-h1{font-size:20px;margin:4px 0 0;font-weight:700}
-.modes{display:flex;gap:8px;width:100%;max-width:420px}
-.modes button{flex:1;padding:12px 8px;border-radius:12px;border:2px solid #2c3042;background:#1b1e2b;color:#aab0c6;font-size:15px;font-weight:600}
-.modes button.on{border-color:#5b8cff;color:#fff;background:#243056}
+html,body{margin:0;min-height:100%;background:#12141c;color:#eef0f6;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;padding:12px 14px;gap:10px;touch-action:manipulation}
+h1{font-size:19px;margin:2px 0 0;font-weight:700}
+.row{display:flex;gap:8px;width:100%;max-width:420px}
+.row button{flex:1;padding:10px 4px;border-radius:12px;border:2px solid #2c3042;background:#1b1e2b;color:#aab0c6;font-size:14px;font-weight:600}
+.row button.on{border-color:#5b8cff;color:#fff;background:#243056}
 .lv{visibility:hidden}.lv.show{visibility:visible}
-.lv button{padding:8px;font-size:14px}
+.lv button{padding:8px 2px;font-size:13px}
 .score{display:flex;gap:10px;width:100%;max-width:420px}
-.score div{flex:1;text-align:center;background:#1b1e2b;border-radius:12px;padding:8px 4px;font-size:13px;color:#aab0c6}
-.score b{display:block;font-size:24px;color:#fff}
+.score div{flex:1;text-align:center;background:#1b1e2b;border-radius:12px;padding:6px 4px;font-size:13px;color:#aab0c6}
+.score b{display:block;font-size:22px;color:#fff}
 .score .x b{color:#ff6b81}.score .o b{color:#4dd2ff}
 #status{font-size:18px;font-weight:600;height:28px;line-height:28px;text-align:center;white-space:nowrap;flex:none}
-#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;width:min(92vw,420px);height:min(92vw,420px);flex:none}
-.cell{background:#1b1e2b;border:none;border-radius:16px;font-size:min(18vw,72px);line-height:1;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;transition:background .15s}
+#board{--S:min(92vw,420px,46vh);--n:3;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));gap:8px;width:var(--S);height:var(--S);flex:none}
+.cell{background:#1b1e2b;border:none;border-radius:14px;font-size:calc(var(--S) / var(--n) * 0.5);line-height:1;font-weight:800;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;margin:0;min-width:0;min-height:0;width:100%;height:100%;overflow:hidden;transition:background .15s}
 .cell.X{color:#ff6b81}.cell.O{color:#4dd2ff}
 .cell.pop span{animation:pop .22s ease-out}
 .cell.gone{animation:gone .45s ease-out}
 .cell.win{background:#2a3a24}
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes gone{0%{background:#5a2330}100%{background:#1b1e2b}}
-.hint{font-size:13px;color:#8a90a8;text-align:center;max-width:420px;line-height:1.4}
-#again{padding:14px 28px;border-radius:12px;border:none;background:#5b8cff;color:#fff;font-size:17px;font-weight:700}
+.hint{font-size:12.5px;color:#8a90a8;text-align:center;max-width:420px;line-height:1.4}
+#again{padding:12px 28px;border-radius:12px;border:none;background:#5b8cff;color:#fff;font-size:17px;font-weight:700}
 </style>
 </head>
 <body>
 <h1>Morpion qui s'efface</h1>
-<div class="modes">
+<div class="row">
   <button id="m2" class="on">👥 À deux</button>
   <button id="m1">🤖 Contre l'ordi</button>
 </div>
-<div class="modes lv" id="lv">
+<div class="row lv" id="lv">
   <button id="l1" class="on">😊 Facile</button>
-  <button id="l2">🔥 Difficile</button>
+  <button id="l2">🙂 Moyen</button>
+  <button id="l3">🔥 Difficile</button>
+</div>
+<div class="row">
+  <button id="s3" class="on">Grille 3×3</button>
+  <button id="s4">Grille 4×4</button>
 </div>
 <div class="score">
   <div class="x">❌ <span id="nx">Joueur 1</span><b id="sx">0</b></div>
@@ -48,20 +53,36 @@ h1{font-size:20px;margin:4px 0 0;font-weight:700}
 <div id="status"></div>
 <div id="board"></div>
 <button id="again">Rejouer</button>
-<div class="hint">Max 3 marques par joueur : à la 4e, une de tes anciennes marques disparaît au hasard.</div>
+<div class="hint" id="hint"></div>
 
 <script>
-const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let cells=Array(9).fill(null), turn='X', over=false, vsCPU=false, busy=false, startPlayer='X';
+let N=3, LINES=[], cells=[], turn='X', over=false, vsCPU=false, busy=false, startPlayer='X', level=1;
 const score={X:0,O:0};
 const boardEl=document.getElementById('board'), statusEl=document.getElementById('status');
-const btns=[];
-for(let i=0;i<9;i++){
-  const b=document.createElement('button');b.className='cell';
-  b.addEventListener('click',()=>play(i));
-  boardEl.appendChild(b);btns.push(b);
+let btns=[];
+
+function buildLines(){
+  LINES=[];
+  for(let r=0;r<N;r++){const l=[];for(let c=0;c<N;c++)l.push(r*N+c);LINES.push(l);}
+  for(let c=0;c<N;c++){const l=[];for(let r=0;r<N;r++)l.push(r*N+c);LINES.push(l);}
+  const d1=[],d2=[];for(let i=0;i<N;i++){d1.push(i*N+i);d2.push(i*N+(N-1-i));}
+  LINES.push(d1,d2);
 }
-function winner(c){for(const l of LINES){if(c[l[0]]&&c[l[0]]===c[l[1]]&&c[l[0]]===c[l[2]])return l;}return null}
+function buildBoard(){
+  buildLines();
+  boardEl.style.setProperty('--n',N);
+  boardEl.innerHTML='';btns=[];
+  for(let i=0;i<N*N;i++){
+    const b=document.createElement('button');b.className='cell';
+    b.addEventListener('click',()=>play(i));
+    boardEl.appendChild(b);btns.push(b);
+  }
+  document.getElementById('hint').textContent='Aligne '+N+' marques. Max '+N+' marques par joueur : à la '+(N+1)+'e, une de tes anciennes disparaît au hasard.';
+}
+function winner(c){
+  for(const l of LINES){const f=c[l[0]];if(f&&l.every(k=>c[k]===f))return l;}
+  return null;
+}
 function symbol(p){return p==='X'?'❌':'⭕'}
 function render(popIdx,goneIdx,winLine){
   btns.forEach((b,i)=>{
@@ -74,21 +95,19 @@ function render(popIdx,goneIdx,winLine){
 }
 function setStatus(){
   if(over)return;
-  const who=turn==='X'?'❌':'⭕';
-  statusEl.textContent=(vsCPU&&turn==='O')?'⭕ L\'ordi réfléchit…':'Au tour de '+who;
+  statusEl.textContent=(vsCPU&&turn==='O')?"⭕ L'ordi réfléchit…":'Au tour de '+symbol(turn);
 }
 function place(i,p){
   let gone=-1;
-  const mine=cells.map((v,k)=>v===p?k:-1).filter(k=>k>=0);
-  if(mine.length>=3){gone=mine[Math.floor(Math.random()*mine.length)];cells[gone]=null;}
+  const mine=[];for(let k=0;k<cells.length;k++)if(cells[k]===p)mine.push(k);
+  if(mine.length>=N){gone=mine[Math.floor(Math.random()*mine.length)];cells[gone]=null;}
   cells[i]=p;
   const line=winner(cells);
   render(i,gone,line);
   if(line){
     over=true;score[p]++;
     document.getElementById('s'+p.toLowerCase()).textContent=score[p];
-    const name=(vsCPU&&p==='O')?"L'ordi":(vsCPU?'Tu':'Joueur '+(p==='X'?1:2));
-    statusEl.textContent='🎉 '+symbol(p)+' '+(vsCPU?(p==='X'?'Tu as gagné !':"L'ordi a gagné !"):name+' gagne !');
+    statusEl.textContent='🎉 '+symbol(p)+' '+(vsCPU?(p==='X'?'Tu as gagné !':"L'ordi a gagné !"):'Joueur '+(p==='X'?1:2)+' gagne !');
     if(navigator.vibrate)navigator.vibrate(p==='X'||!vsCPU?[60,40,60]:200);
     return;
   }
@@ -99,30 +118,33 @@ function play(i){
   if(over||busy||cells[i])return;
   if(vsCPU&&turn==='O')return;
   place(i,turn);
-  if(!over&&vsCPU&&turn==='O'){busy=true;setTimeout(()=>{cpuMove();busy=false;},650);}
+  if(!over&&vsCPU&&turn==='O')scheduleCPU();
 }
-// ===== IA : expectimax (tient compte de l'effacement au hasard) =====
+function scheduleCPU(){busy=true;setTimeout(()=>{cpuMove();busy=false;},650);}
+
+// ===== IA =====
 //AI_START
 const other=p=>p==='X'?'O':'X';
 function outcomes(c,e,p){
-  const mine=[];for(let k=0;k<9;k++)if(c[k]===p)mine.push(k);
-  if(mine.length<3){const t=c.slice();t[e]=p;return [t];}
+  const mine=[];for(let k=0;k<c.length;k++)if(c[k]===p)mine.push(k);
+  if(mine.length<N){const t=c.slice();t[e]=p;return [t];}
   return mine.map(g=>{const t=c.slice();t[g]=null;t[e]=p;return t;});
 }
 function heur(c){
   let s=0;
   for(const l of LINES){
     let o=0,x=0;for(const k of l){if(c[k]==='O')o++;else if(c[k]==='X')x++;}
-    if(x===0){s+=o===2?6:o===1?1:0;}
-    if(o===0){s-=x===2?6:x===1?1:0;}
+    if(x===0&&o>0)s+=o===N-1?6:o;
+    if(o===0&&x>0)s-=x===N-1?6:x;
   }
-  if(c[4]==='O')s+=2;else if(c[4]==='X')s-=2;
+  const ctr=N===3?[4]:[5,6,9,10];
+  for(const k of ctr){if(c[k]==='O')s+=1.5;else if(c[k]==='X')s-=1.5;}
   return s;
 }
-function ev(c,p,d){ // valeur du point de vue de ⭕ (p joue)
+function ev(c,p,d){
   if(d===0)return heur(c);
   let best=p==='O'?-Infinity:Infinity;
-  for(let e=0;e<9;e++){
+  for(let e=0;e<c.length;e++){
     if(c[e])continue;
     const outs=outcomes(c,e,p);let sum=0;
     for(const t of outs){
@@ -133,38 +155,49 @@ function ev(c,p,d){ // valeur du point de vue de ⭕ (p joue)
   }
   return best===Infinity||best===-Infinity?0:best;
 }
-function bestMove(c){
+function bestMove(c,depth){
   let bestV=-Infinity,picks=[];
-  for(let e=0;e<9;e++){
+  for(let e=0;e<c.length;e++){
     if(c[e])continue;
     const outs=outcomes(c,e,'O');let sum=0;
-    for(const t of outs)sum+=winner(t)?1000+7:ev(t,'X',5);
+    for(const t of outs)sum+=winner(t)?1000+depth+2:ev(t,'X',depth);
     const v=sum/outs.length;
     if(v>bestV+1e-9){bestV=v;picks=[e];}else if(Math.abs(v-bestV)<=1e-9)picks.push(e);
   }
   return picks[Math.floor(Math.random()*picks.length)];
 }
-//AI_END
-let easy=true;
+function emptyList(c){const r=[];for(let k=0;k<c.length;k++)if(!c[k])r.push(k);return r;}
 function easyMove(c){
-  const empty=[];for(let k=0;k<9;k++)if(!c[k])empty.push(k);
-  // 1 fois sur 3 : joue un coup gagnant s'il est évident, sinon au hasard
+  const empty=emptyList(c);
   if(Math.random()<0.33){
     const mine=c.filter(v=>v==='O').length;
-    if(mine<3)for(const e of empty){const t=c.slice();t[e]='O';if(winner(t))return e;}
+    if(mine<N)for(const e of empty){const t=c.slice();t[e]='O';if(winner(t))return e;}
   }
   return empty[Math.floor(Math.random()*empty.length)];
 }
+function mediumMove(c){
+  if(Math.random()<0.2){const e=emptyList(c);return e[Math.floor(Math.random()*e.length)];}
+  return bestMove(c,1);
+}
+function hardMove(c){return bestMove(c,N===3?5:2);}
+//AI_END
 function cpuMove(){
   if(over)return;
-  place(easy?easyMove(cells):bestMove(cells),'O');
+  const pick=level===1?easyMove(cells):level===2?mediumMove(cells):hardMove(cells);
+  place(pick,'O');
 }
+
 function newGame(){
-  cells=Array(9).fill(null);over=false;busy=false;
+  cells=Array(N*N).fill(null);over=false;busy=false;
   startPlayer=startPlayer==='X'?'O':'X';
   turn=startPlayer;
   render();setStatus();
-  if(vsCPU&&turn==='O'){busy=true;setTimeout(()=>{cpuMove();busy=false;},650);}
+  if(vsCPU&&turn==='O')scheduleCPU();
+}
+function resetAll(){
+  score.X=score.O=0;document.getElementById('sx').textContent=0;document.getElementById('so').textContent=0;
+  startPlayer='O'; // newGame inverse -> X commence
+  newGame();
 }
 function setMode(cpu){
   vsCPU=cpu;
@@ -173,21 +206,29 @@ function setMode(cpu){
   document.getElementById('lv').classList.toggle('show',cpu);
   document.getElementById('nx').textContent=cpu?'Toi':'Joueur 1';
   document.getElementById('no').textContent=cpu?'Ordi':'Joueur 2';
-  score.X=score.O=0;document.getElementById('sx').textContent=0;document.getElementById('so').textContent=0;
-  startPlayer='O'; // newGame inverse -> X commence
-  newGame();
+  resetAll();
 }
-function setLevel(e){
-  easy=e;
-  document.getElementById('l1').classList.toggle('on',e);
-  document.getElementById('l2').classList.toggle('on',!e);
-  setMode(true);
+function setLevel(l){
+  level=l;
+  for(let i=1;i<=3;i++)document.getElementById('l'+i).classList.toggle('on',i===l);
+  resetAll();
 }
-document.getElementById('l1').onclick=()=>setLevel(true);
-document.getElementById('l2').onclick=()=>setLevel(false);
+function setSize(n){
+  N=n;
+  document.getElementById('s3').classList.toggle('on',n===3);
+  document.getElementById('s4').classList.toggle('on',n===4);
+  buildBoard();
+  resetAll();
+}
 document.getElementById('m1').onclick=()=>setMode(true);
 document.getElementById('m2').onclick=()=>setMode(false);
+document.getElementById('l1').onclick=()=>setLevel(1);
+document.getElementById('l2').onclick=()=>setLevel(2);
+document.getElementById('l3').onclick=()=>setLevel(3);
+document.getElementById('s3').onclick=()=>setSize(3);
+document.getElementById('s4').onclick=()=>setSize(4);
 document.getElementById('again').onclick=newGame;
+buildBoard();
 setMode(false);
 </script>
 </body>
